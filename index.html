@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Spunta Colli</title>
+<style>
+  :root{
+    --bg:#1c1f1e;
+    --panel:#242927;
+    --panel-2:#2c322f;
+    --amber:#e8a83a;
+    --amber-dim:#8a6a2c;
+    --green:#5fae6e;
+    --red:#d3695a;
+    --text:#eee8dc;
+    --text-dim:#9aa39c;
+    --line:#3a413d;
+    --mono: 'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+    --sans: 'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+  }
+  #app{
+    max-width:720px;
+    margin:0 auto;
+    padding:18px 16px 40px;
+  }
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--amber);
+    padding-bottom:12px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .doc-id{ min-width:0; }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--amber);
+    display:block;
+  }
+  .doc-id h1{
+    margin:2px 0 0;
+    font-family:var(--mono);
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:60vw;
+  }
+  .counter{
+    font-family:var(--mono);
+    font-size:28px;
+    font-weight:700;
+    color:var(--text);
+    text-align:right;
+    line-height:1;
+  }
+  .slash{color:var(--text-dim); font-weight:400; margin:0 2px;}
+  .counter-label{
+    display:block;
+    font-family:var(--sans);
+    font-size:11px;
+    font-weight:400;
+    color:var(--text-dim);
+    text-align:right;
+    margin-top:2px;
+  }
+
+  /* --- Schermata di caricamento lista --- */
+  .upload-screen{
+    background:var(--panel);
+    border:1px dashed var(--line);
+    border-radius:12px;
+    padding:28px 18px;
+    text-align:center;
+    margin-bottom:16px;
+  }
+  .upload-screen h2{
+    font-size:16px;
+    margin:0 0 6px;
+  }
+  .upload-screen p{
+    font-size:13px;
+    color:var(--text-dim);
+    margin:0 0 18px;
+  }
+  .upload-btn{
+    display:inline-block;
+    background:var(--amber);
+    color:#1c1f1e;
+    font-weight:700;
+    padding:14px 22px;
+    border-radius:10px;
+    font-size:15px;
+    cursor:pointer;
+    border:none;
+  }
+  #fileInput{ display:none; }
+  .upload-error{
+    margin-top:14px;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--red);
+  }
+  .prev-list-note{
+    font-size:12px;
+    color:var(--text-dim);
+    margin-top:14px;
+  }
+  .prev-list-note button{
+    background:none;
+    border:none;
+    color:var(--amber);
+    text-decoration:underline;
+    font-size:12px;
+    cursor:pointer;
+    padding:0;
+  }
+
+  .progress-track{
+    height:8px;
+    background:var(--panel-2);
+    border-radius:5px;
+    overflow:hidden;
+    margin-bottom:20px;
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--amber-dim),var(--amber));
+    transition:width .25s ease;
+  }
+
+  .scan-zone{ margin-bottom:12px; }
+  .scan-label{
+    display:block;
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:6px;
+    letter-spacing:.02em;
+  }
+  .scan-input{
+    width:100%;
+    font-family:var(--mono);
+    font-size:22px;
+    padding:16px 14px;
+    background:var(--panel);
+    border:2px solid var(--line);
+    border-radius:10px;
+    color:var(--text);
+    outline:none;
+  }
+  .scan-input:focus{ border-color:var(--amber); }
+  .cam-btn{
+    margin-top:10px;
+    width:100%;
+    padding:12px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:var(--text);
+    font-size:15px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .cam-btn:active{ background:var(--line); }
+
+  .feedback{
+    font-family:var(--mono);
+    font-size:15px;
+    padding:14px;
+    border-radius:10px;
+    margin-bottom:18px;
+    border:2px solid var(--line);
+    background:var(--panel);
+    min-height:20px;
+  }
+  .feedback.idle{ color:var(--text-dim); }
+  .feedback.ok{ background:rgba(95,174,110,.15); border-color:var(--green); color:var(--green); }
+  .feedback.dup{ background:rgba(232,168,58,.15); border-color:var(--amber); color:var(--amber); }
+  .feedback.bad{ background:rgba(211,105,90,.15); border-color:var(--red); color:var(--red); }
+
+  .cam-wrap{ margin-bottom:18px; }
+  .cam-wrap.hidden{ display:none; }
+  #camReader{ border-radius:10px; overflow:hidden; border:2px solid var(--line); }
+  .cam-close{
+    margin-top:8px;
+    width:100%;
+    padding:10px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--text);
+    cursor:pointer;
+  }
+
+  .lists{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:18px;
+  }
+  @media (max-width:480px){
+    .lists{ grid-template-columns:1fr; }
+  }
+  .list-panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px;
+  }
+  .panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .panel-head h2{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--text-dim);
+    margin:0;
+  }
+  .pill{
+    font-family:var(--mono);
+    font-size:13px;
+    font-weight:700;
+    padding:2px 9px;
+    border-radius:20px;
+  }
+  .pill-missing{ background:rgba(211,105,90,.2); color:var(--red); }
+  .pill-done{ background:rgba(95,174,110,.2); color:var(--green); }
+
+  .scroll{
+    max-height:260px;
+    overflow-y:auto;
+  }
+  .row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:var(--mono);
+    font-size:13px;
+    padding:7px 6px;
+    border-bottom:1px solid var(--line);
+  }
+  .row:last-child{ border-bottom:none; }
+  .row .meta{ color:var(--text-dim); font-size:11px; }
+  .row.done-row{ color:var(--green); }
+  .row.missing-row{ color:var(--text); }
+
+  .extra-wrap.hidden{ display:none; }
+  .extra-wrap{
+    background:var(--panel);
+    border:1px solid var(--red);
+    border-radius:10px;
+    padding:12px;
+    margin-bottom:18px;
+  }
+  .extra-wrap h2{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--red);
+    margin:0 0 8px;
+  }
+  .extra-wrap .row{ color:var(--red); }
+
+  .btn-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .reset-btn{
+    width:100%;
+    padding:13px;
+    background:transparent;
+    border:1px solid var(--red);
+    color:var(--red);
+    border-radius:10px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .reset-btn:active{ background:rgba(211,105,90,.12); }
+  .export-btn{
+    width:100%;
+    padding:13px;
+    background:transparent;
+    border:1px solid var(--green);
+    color:var(--green);
+    border-radius:10px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .export-btn:active{ background:rgba(95,174,110,.12); }
+  .newlist-btn{
+    width:100%;
+    padding:12px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:10px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="doc-id">
+      <span class="eyebrow" id="eyebrowLabel">NESSUNA LISTA CARICATA</span>
+      <h1 id="listTitle">Spunta Colli</h1>
+    </div>
+    <div class="counter">
+      <span id="doneCount">0</span><span class="slash">/</span><span id="totalCount">0</span>
+      <span class="counter-label">colli</span>
+    </div>
+  </header>
+
+  <!-- Schermata di caricamento, mostrata quando non c'è una lista attiva -->
+  <div id="uploadScreen" class="upload-screen">
+    <h2>Carica il packing list</h2>
+    <p>Seleziona il file .xlsx del packing list — lo strumento cerca la colonna PACKLISTCODE e prepara la lista colli da spuntare.</p>
+    <label for="fileInput" class="upload-btn">📂 Scegli file xlsx</label>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" />
+    <div id="uploadError" class="upload-error hidden"></div>
+    <div id="prevListNote" class="prev-list-note hidden"></div>
+  </div>
+
+  <!-- Contenuto principale, mostrato quando una lista è caricata -->
+  <div id="mainContent" class="hidden">
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <main>
+      <div class="scan-zone">
+        <label for="scanInput" class="scan-label">Scansiona codice collo</label>
+        <input type="text" id="scanInput" class="scan-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="In attesa di scansione…" />
+        <button id="camBtn" class="cam-btn" type="button">📷 Usa fotocamera</button>
+      </div>
+
+      <div id="feedback" class="feedback idle">Pronto. Punta il lettore o la fotocamera sul codice del collo.</div>
+
+      <div id="camWrap" class="cam-wrap hidden">
+        <div id="camReader"></div>
+        <button id="camClose" class="cam-close" type="button">Chiudi fotocamera</button>
+      </div>
+
+      <div class="lists">
+        <section class="list-panel">
+          <div class="panel-head">
+            <h2>Mancanti</h2>
+            <span class="pill pill-missing" id="missingPill">0</span>
+          </div>
+          <div class="scroll" id="missingList"></div>
+        </section>
+
+        <section class="list-panel">
+          <div class="panel-head">
+            <h2>Spuntati</h2>
+            <span class="pill pill-done" id="donePill">0</span>
+          </div>
+          <div class="scroll" id="doneList"></div>
+        </section>
+      </div>
+
+      <div id="extraWrap" class="extra-wrap hidden">
+        <h2>Codici scansionati non in lista</h2>
+        <div class="scroll" id="extraList"></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="exportBtn" class="export-btn" type="button">⬇ Esporta XLS</button>
+        <button id="resetBtn" class="reset-btn" type="button">Azzera spunta</button>
+      </div>
+      <button id="newListBtn" class="newlist-btn" type="button">📂 Carica un'altra lista</button>
+    </main>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  const STORAGE_KEY = 'spunta_colli_app_state_v1';
+
+  let state = {
+    listName: null,
+    loadedAt: null,
+    colli: [],      // [{code, pezzi, righe, ordine}]
+    scanned: {},    // code -> timestamp
+    extras: {}      // code non in lista -> timestamp
+  };
+
+  let totalSet = new Set();
+
+  // --- Elementi DOM ---
+  const eyebrowLabel = document.getElementById('eyebrowLabel');
+  const listTitle = document.getElementById('listTitle');
+  const uploadScreen = document.getElementById('uploadScreen');
+  const mainContent = document.getElementById('mainContent');
+  const fileInput = document.getElementById('fileInput');
+  const uploadError = document.getElementById('uploadError');
+  const prevListNote = document.getElementById('prevListNote');
+
+  const scanInput = document.getElementById('scanInput');
+  const feedback = document.getElementById('feedback');
+  const doneCount = document.getElementById('doneCount');
+  const totalCount = document.getElementById('totalCount');
+  const progressFill = document.getElementById('progressFill');
+  const missingList = document.getElementById('missingList');
+  const doneList = document.getElementById('doneList');
+  const missingPill = document.getElementById('missingPill');
+  const donePill = document.getElementById('donePill');
+  const extraWrap = document.getElementById('extraWrap');
+  const extraList = document.getElementById('extraList');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const newListBtn = document.getElementById('newListBtn');
+  const camBtn = document.getElementById('camBtn');
+  const camClose = document.getElementById('camClose');
+  const camWrap = document.getElementById('camWrap');
+
+  // --- Persistenza locale (localStorage: l'app è pensata per uso standalone sul tablet) ---
+  function saveState(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ console.error('Salvataggio locale fallito', e); }
+  }
+
+  function loadSavedState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){ /* niente di salvato o dato corrotto */ }
+    return null;
+  }
+
+  function clearSavedState(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+  }
+
+  // --- Parsing del packing list xlsx ---
+  function findHeaderKey(headers, exact, substrs){
+    let key = headers.find(h => h.trim().toUpperCase() === exact);
+    if(key) return key;
+    for(const s of substrs){
+      key = headers.find(h => h.toUpperCase().includes(s));
+      if(key) return key;
+    }
+    return null;
+  }
+
+  function parseWorkbookToColli(workbook){
+    const firstSheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[firstSheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: true });
+    if(!rows.length) throw new Error('Il foglio è vuoto o non leggibile.');
+
+    const headers = Object.keys(rows[0]);
+    const codeKey = findHeaderKey(headers, 'PACKLISTCODE', ['PACKLIST', 'PACK LIST', 'COLLO']);
+    if(!codeKey) throw new Error('Colonna PACKLISTCODE non trovata. Intestazioni viste: ' + headers.join(', '));
+
+    const qtaKey = findHeaderKey(headers, 'QTA', ['QUANT']);
+    const orderKey = findHeaderKey(headers, 'PO NUMBER', ['ORDER NUMB', 'PO NUMBER', 'ORDINE']);
+
+    const groups = {};
+    rows.forEach(r => {
+      const code = String(r[codeKey] ?? '').trim();
+      if(!code) return;
+      if(!groups[code]) groups[code] = { code, pezzi: 0, righe: 0, ordine: orderKey ? r[orderKey] : '' };
+      groups[code].righe += 1;
+      if(qtaKey){
+        const v = Number(r[qtaKey]);
+        if(!isNaN(v)) groups[code].pezzi += v;
+      }
+    });
+
+    const colli = Object.values(groups).sort((a,b) => a.code.localeCompare(b.code));
+    if(!colli.length) throw new Error('Nessun codice PACKLISTCODE valido trovato nel file.');
+    return colli;
+  }
+
+  function loadFile(file){
+    uploadError.classList.add('hidden');
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const colli = parseWorkbookToColli(wb);
+        state = {
+          listName: file.name,
+          loadedAt: Date.now(),
+          colli,
+          scanned: {},
+          extras: {}
+        };
+        totalSet = new Set(colli.map(c => c.code));
+        saveState();
+        showMain();
+        render();
+        setFeedback('idle', `Lista "${file.name}" caricata — ${colli.length} colli attesi. Pronto per la scansione.`);
+      }catch(err){
+        uploadError.textContent = 'Errore nel file: ' + err.message;
+        uploadError.classList.remove('hidden');
+      }
+    };
+    reader.onerror = () => {
+      uploadError.textContent = 'Impossibile leggere il file.';
+      uploadError.classList.remove('hidden');
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(file) loadFile(file);
+    fileInput.value = '';
+  });
+
+  newListBtn.addEventListener('click', () => {
+    const doneN = Object.keys(state.scanned).length;
+    const missingN = state.colli.length - doneN;
+    if(state.colli.length && missingN > 0){
+      const ok = confirm(`La lista attuale ha ancora ${missingN} colli mancanti. Caricando una nuova lista perderai questo progresso (esporta prima l'XLS se vuoi conservarlo). Continuare?`);
+      if(!ok) return;
+    }
+    showUpload();
+  });
+
+  function showUpload(){
+    mainContent.classList.add('hidden');
+    uploadScreen.classList.remove('hidden');
+    eyebrowLabel.textContent = 'NESSUNA LISTA CARICATA';
+    listTitle.textContent = 'Spunta Colli';
+
+    const saved = loadSavedState();
+    if(saved && saved.colli && saved.colli.length){
+      const doneN = Object.keys(saved.scanned || {}).length;
+      prevListNote.classList.remove('hidden');
+      prevListNote.innerHTML = `C'è una lista salvata: "${saved.listName || 'senza nome'}" (${doneN}/${saved.colli.length} spuntati). <button id="resumeBtn" type="button">Riprendila</button>`;
+      document.getElementById('resumeBtn').addEventListener('click', () => {
+        state = saved;
+        totalSet = new Set(state.colli.map(c => c.code));
+        showMain();
+        render();
+        setFeedback('idle', 'Lista ripresa. Pronto per la scansione.');
+      });
+    } else {
+      prevListNote.classList.add('hidden');
+    }
+  }
+
+  function showMain(){
+    uploadScreen.classList.add('hidden');
+    mainContent.classList.remove('hidden');
+    eyebrowLabel.textContent = 'PACKING LIST';
+    listTitle.textContent = state.listName || 'Lista corrente';
+    listTitle.title = state.listName || '';
+  }
+
+  function byCode(code){ return state.colli.find(c => c.code === code); }
+
+  function setFeedback(kind, msg){
+    feedback.className = 'feedback ' + kind;
+    feedback.textContent = msg;
+  }
+
+  function render(){
+    const doneN = Object.keys(state.scanned).length;
+    doneCount.textContent = doneN;
+    totalCount.textContent = state.colli.length;
+    donePill.textContent = doneN;
+    missingPill.textContent = state.colli.length - doneN;
+    progressFill.style.width = (state.colli.length ? (doneN / state.colli.length * 100) : 0) + '%';
+
+    missingList.innerHTML = '';
+    doneList.innerHTML = '';
+
+    state.colli.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const meta = c.pezzi ? `${c.pezzi} pz` : '';
+      if(state.scanned[c.code]){
+        row.classList.add('done-row');
+        row.innerHTML = `<span>${c.code}</span><span class="meta">${meta}</span>`;
+        doneList.appendChild(row);
+      } else {
+        row.classList.add('missing-row');
+        row.innerHTML = `<span>${c.code}</span><span class="meta">${meta}</span>`;
+        missingList.appendChild(row);
+      }
+    });
+
+    const extraCodes = Object.keys(state.extras);
+    if(extraCodes.length){
+      extraWrap.classList.remove('hidden');
+      extraList.innerHTML = '';
+      extraCodes.forEach(code => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `<span>${code}</span><span class="meta">non in lista</span>`;
+        extraList.appendChild(row);
+      });
+    } else {
+      extraWrap.classList.add('hidden');
+    }
+  }
+
+  function handleScan(raw){
+    const code = (raw || '').trim();
+    if(!code) return;
+
+    if(totalSet.has(code)){
+      if(state.scanned[code]){
+        setFeedback('dup', `${code} — già spuntato in precedenza`);
+      } else {
+        state.scanned[code] = Date.now();
+        const info = byCode(code);
+        setFeedback('ok', `${code} — OK (${info && info.pezzi ? info.pezzi + ' pz' : 'collo confermato'})`);
+        saveState();
+      }
+    } else {
+      state.extras[code] = Date.now();
+      setFeedback('bad', `${code} — NON presente nella lista colli`);
+      saveState();
+    }
+    render();
+  }
+
+  scanInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      handleScan(scanInput.value);
+      scanInput.value = '';
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if(mainContent.classList.contains('hidden')) return;
+    if(!camWrap.classList.contains('hidden')) return;
+    if(e.target !== resetBtn && e.target !== camBtn && e.target !== exportBtn && e.target !== newListBtn){
+      scanInput.focus();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    if(confirm('Azzerare tutta la spunta di questa lista? I dati salvati andranno persi.')){
+      state.scanned = {};
+      state.extras = {};
+      saveState();
+      render();
+      setFeedback('idle', 'Spunta azzerata. Pronto per una nuova scansione.');
+    }
+  });
+
+  // --- Fotocamera (fallback se il lettore USB non è disponibile) ---
+  let qrScanner = null;
+
+  function extractErrorText(err){
+    if(typeof err === 'string') return err;
+    if(err && err.message) return err.message;
+    if(err && err.name) return err.name;
+    try{ return JSON.stringify(err); }catch(e){ return String(err); }
+  }
+
+  async function startCameraWithId(cameraId){
+    if(!qrScanner){
+      qrScanner = new Html5Qrcode('camReader');
+    }
+    await qrScanner.start(
+      cameraId,
+      { fps: 12, qrbox: { width: 260, height: 140 } },
+      (decodedText) => { handleScan(decodedText); },
+      () => {}
+    );
+  }
+
+  camBtn.addEventListener('click', async () => {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setFeedback('bad', 'Questo browser non espone l\'accesso alla fotocamera.');
+      return;
+    }
+    camWrap.classList.remove('hidden');
+    try{
+      const cameras = await Html5Qrcode.getCameras();
+      if(!cameras || !cameras.length){
+        setFeedback('bad', 'Nessuna fotocamera rilevata dal browser su questo dispositivo.');
+        camWrap.classList.add('hidden');
+        return;
+      }
+      // Preferisce una camera posteriore (label tipicamente contiene "back"/"rear"/"posteriore"), altrimenti l'ultima della lista
+      let chosen = cameras.find(c => /back|rear|posterior/i.test(c.label));
+      if(!chosen) chosen = cameras[cameras.length - 1];
+      await startCameraWithId(chosen.id);
+    }catch(err){
+      const raw = extractErrorText(err);
+      let msg = 'Fotocamera non avviata: ' + raw;
+      if(/NotAllowedError|Permission denied|denied/i.test(raw)) msg = 'Permesso fotocamera negato dal browser. Controlla i permessi del sito in Chrome e riprova.';
+      if(/NotFoundError|not found|no camera/i.test(raw)) msg = 'Nessuna fotocamera trovata sul dispositivo.';
+      if(/NotReadableError|in use|busy/i.test(raw)) msg = 'Fotocamera occupata da un\'altra app. Chiudila e riprova.';
+      setFeedback('bad', msg);
+      camWrap.classList.add('hidden');
+    }
+  });
+
+  camClose.addEventListener('click', async () => {
+    if(qrScanner){ try{ await qrScanner.stop(); }catch(e){} }
+    camWrap.classList.add('hidden');
+    scanInput.focus();
+  });
+
+  // --- Export XLS ---
+  exportBtn.addEventListener('click', () => {
+    try{
+      const doneRows = [];
+      const missingRows = [];
+      state.colli.forEach(c => {
+        const base = { PACKLISTCODE: c.code, PEZZI: c.pezzi, RIGHE: c.righe, ORDINE: c.ordine };
+        if(state.scanned[c.code]){
+          doneRows.push({ ...base, ORARIO_SCANSIONE: new Date(state.scanned[c.code]).toLocaleString('it-IT') });
+        } else {
+          missingRows.push(base);
+        }
+      });
+      const extraRows = Object.keys(state.extras).map(code => ({
+        CODICE: code,
+        ORARIO_SCANSIONE: new Date(state.extras[code]).toLocaleString('it-IT')
+      }));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(doneRows), 'Spuntati');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(missingRows), 'Mancanti');
+      if(extraRows.length){
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(extraRows), 'Non in lista');
+      }
+      const baseName = (state.listName || 'packing_list').replace(/\.[^/.]+$/, '');
+      const stamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+      XLSX.writeFile(wb, `report_${baseName}_${stamp}.xlsx`);
+      setFeedback('ok', 'Export XLS completato — controlla i download del tablet.');
+    }catch(err){
+      setFeedback('bad', 'Export non riuscito: ' + (err && err.message ? err.message : 'errore sconosciuto'));
+    }
+  });
+
+  // --- Avvio ---
+  const saved = loadSavedState();
+  if(saved && saved.colli && saved.colli.length){
+    state = saved;
+    totalSet = new Set(state.colli.map(c => c.code));
+    showMain();
+    render();
+  } else {
+    showUpload();
+  }
+})();
+</script>
+</body>
+</html>
